@@ -88,9 +88,6 @@ node 9/payment.js
 - HTML5
 - Node.js
 
-## License
-
-MIT
 
 ## Notes
 
