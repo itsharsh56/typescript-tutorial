@@ -19,6 +19,7 @@ A collection of TypeScript practice modules, browser examples, and small app-sty
 |-- TypeScriptNotes.md  TypeScript notes and learning reference
 |-- README.md
 `-- tsconfig.json       TypeScript compiler configuration
+
 ```
 
 ## What Each Module Contains

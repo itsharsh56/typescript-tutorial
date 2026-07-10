@@ -134,7 +134,7 @@ let msg:string= "Result is"
 TypeScript automatically infers the type of a variable when you assign a value during declaration.
 
 let n1=10; //inferred as number
-let name= "Ankur" //inferred as string
+let name= "Harsh" //inferred as string
 
 After inference, the type cannot be changed
 n1= "Hello" //❌ Error: string not assignable to number
@@ -308,7 +308,7 @@ By default
 
 🔄 Example
 let user={
-    name:"Ankur",
+    name:"Harsh",
     age:30,
     role:Roles.Admin
 };
@@ -1404,7 +1404,7 @@ class Employee extends Person{
 }
 
 //Create an instanceof
-const emp=new Employee("Ankur Verma","2003-08-30,"male",100000,2000);
+const emp=new Employee("Harsh","2002-06-05,"male",100000,2000);
 
 //Output results
 console.log("Name:", emp._name);
@@ -1648,7 +1648,7 @@ abstract class Employee{
 }
 
 ❌ Cannot Instantiate
-const emp=new Employee("Ankur","Verma"); //❌Error:Cannot create an instance of an abstract class
+const emp=new Employee("Harsh","Harsh"); //❌Error:Cannot create an instance of an abstract class
 
 🧬 Inheriting Abstract Class
 class PermanentEmployee extends Employee{
@@ -1672,7 +1672,7 @@ class ContractEmployee extends Employee{
 }
 
 🚀 Usage
-const emp1=new PermanentEmployee("Ankur","Verma",4000);
+const emp1=new PermanentEmployee("Harsh","Harsh",4000);
 console.log(emp1.getSalary());// Output: 48000
 
 const emp2= new ContractEmployee("John", "Doe",10);
