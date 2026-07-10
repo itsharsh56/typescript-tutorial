@@ -1,94 +1,98 @@
 # TypeScript Learning Projects
 
-A collection of TypeScript practice projects and exercises covering various concepts and implementations.
+A collection of TypeScript practice modules, browser examples, and small app-style exercises. The repository also includes a notes file for quick theory revision and reference.
 
 ## Project Structure
 
-```
-├── 1/              # TypeScript basics module 1
-├── 2/              # TypeScript basics module 2
-├── 3/              # TypeScript basics module 3
-├── 4/              # TypeScript basics module 4
-├── 5/              # TypeScript basics module 5
-├── 6/              # TypeScript basics module 6
-├── 7/              # TypeScript basics module 7
-├── 8/              # Application example with TypeScript
-├── 9/              # Payment module with TypeScript
-├── 10/             # Main application entry point
-└── tsconfig.json   # TypeScript configuration
+```text
+.
+|-- 1/                  TypeScript basics module 1
+|-- 2/                  TypeScript basics module 2
+|-- 3/                  TypeScript basics module 3
+|-- 4/                  TypeScript basics module 4
+|-- 5/                  TypeScript basics module 5
+|-- 6/                  TypeScript basics module 6
+|-- 7/                  TypeScript basics module 7
+|-- 8/                  Browser app example (`app.ts`, `index.html`)
+|-- 9/                  Payment module example (`app.ts`, `payment.ts`)
+|-- 10/                 Main app example (`app.ts`, `index.html`)
+|-- TypeScriptNotes.md  TypeScript notes and learning reference
+|-- README.md
+`-- tsconfig.json       TypeScript compiler configuration
 ```
 
-## Features
+## What Each Module Contains
 
-Each folder contains:
-- **`.ts` files** - TypeScript source code
-- **`.js` files** - Compiled JavaScript output
-- **`.d.ts` files** - TypeScript declaration files
-- **`.html` files** - HTML files for running examples in the browser
+Most folders include a mix of:
+
+- `.ts` files for TypeScript source code
+- `.js` files for compiled JavaScript output
+- `.d.ts` files for generated type declarations
+- `.js.map` files for JavaScript source maps
+- `.d.ts.map` files for declaration maps
+- `.html` files for browser-based examples where applicable
+
+## Prerequisites
+
+- Node.js
+- TypeScript (`npm install -g typescript`)
 
 ## Getting Started
 
-### Prerequisites
-- Node.js (v14 or higher)
-- TypeScript (`npm install -g typescript`)
+1. Clone the repository.
+2. Open the project in your editor.
+3. Compile the TypeScript files:
 
-### Installation
-
-1. Clone this repository
-2. Install dependencies (if any package.json exists):
-   ```bash
-   npm install
-   ```
-
-### Compilation
-
-Compile all TypeScript files:
 ```bash
 tsc
 ```
 
-Compile in watch mode (auto-recompile on changes):
+To recompile automatically while you work:
+
 ```bash
 tsc --watch
 ```
 
-## Module Descriptions
+## Running the Examples
 
-- **Modules 1-7** - Individual TypeScript learning modules
-- **Module 8** - Application example with TypeScript
-- **Module 9** - Payment processing module with utility functions
-- **Module 10** - Main application file
+For browser-based examples:
 
-## Configuration Notes
+1. Open an `.html` file such as `8/index.html` or `10/index.html`.
+2. Check the browser console for output.
 
-The `tsconfig.json` is configured for this project. Key settings:
-- **verbatimModuleSyntax**: Controls how module syntax is handled
-  - If using CommonJS: Use `module.exports` instead of ES6 `export`
-  - If using ES modules: Set `"module": "esnext"` in tsconfig.json and use ES6 syntax
+For Node.js-based examples:
 
-## Usage
-
-To run examples in the browser:
-1. Open any `.html` file in your browser (found in respective folders)
-2. Check the browser console for output
-
-To run in Node.js:
-```bash
-node {folder}/{filename}.js
-```
-
-Example:
 ```bash
 node 9/payment.js
 ```
 
+## Module Overview
+
+- `1` to `7`: TypeScript concept practice modules
+- `8`: Application example for browser usage
+- `9`: Payment-related example with multiple TypeScript files
+- `10`: Main application example
+- `TypeScriptNotes.md`: Notes covering TypeScript basics and concepts
+
+## TypeScript Configuration
+
+The project uses `tsconfig.json` with these key settings:
+
+- `module: "nodenext"`
+- `target: "esnext"`
+- `strict: true`
+- `sourceMap: true`
+- `declaration: true`
+- `declarationMap: true`
+- `verbatimModuleSyntax: true`
+
 ## Technologies Used
 
 - TypeScript
-- HTML5
+- HTML
 - Node.js
 
 
 ## Notes
 
-This is a learning/practice repository for TypeScript development. Each module demonstrates different TypeScript concepts and patterns.
+This repository is meant for learning and practice. Each folder focuses on different TypeScript concepts, and `TypeScriptNotes.md` can be used as a supporting study resource.
