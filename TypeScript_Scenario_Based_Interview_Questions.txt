@@ -1,0 +1,575 @@
+====================================================================
+        TYPESCRIPT SCENARIO-BASED INTERVIEW QUESTIONS
+   (Practical / "What's wrong with this code?" / "What happens?")
+====================================================================
+These questions test applied understanding, not just definitions.
+Each includes a scenario/code snippet, the expected answer, and the
+reasoning an interviewer wants to hear.
+
+--------------------------------------------------------------------
+SECTION 1: TYPE SAFETY & NULL HANDLING
+--------------------------------------------------------------------
+
+SCENARIO 1:
+You have this code with strictNullChecks enabled:
+
+    function getUser(id: number): User | undefined {
+      return users.find(u => u.id === id);
+    }
+    const user = getUser(5);
+    console.log(user.name); // ERROR
+
+Q: Why does this fail, and what are 3 ways to fix it?
+A: It fails because "user" could be "undefined" (find() may not
+locate a match), and TypeScript won't let you access ".name" on a
+possibly-undefined value. Fixes:
+  1. Optional chaining: console.log(user?.name);
+  2. Explicit guard:
+       if (user) { console.log(user.name); }
+  3. Non-null assertion (only if you're certain it exists):
+       console.log(user!.name);
+  4. Provide a default: const u = user ?? defaultUser;
+The interviewer wants you to prefer options 1/2 over the "!"
+assertion, since "!" bypasses safety and can crash at runtime.
+
+SCENARIO 2:
+    interface Config {
+      timeout?: number;
+    }
+    function setup(config: Config) {
+      const t = config.timeout * 2; // ERROR
+    }
+
+Q: Why does this fail and how do you fix it correctly?
+A: "timeout" is optional, so its type is "number | undefined".
+Multiplying undefined by 2 is unsafe. Fix with a default value:
+    const t = (config.timeout ?? 30) * 2;
+or a guard:
+    const t = config.timeout ? config.timeout * 2 : 60;
+
+SCENARIO 3:
+A teammate writes:
+    function process(data: any) {
+      return data.value.toUpperCase();
+    }
+Q: What's the problem with this function from a type-safety
+perspective, and how would you rewrite it more safely?
+A: Using "any" disables all type checking - if "data" doesn't have
+"value" or "value" isn't a string, this crashes at runtime with no
+compile-time warning. Rewrite using "unknown" plus validation, or a
+proper interface:
+    interface Payload { value: string }
+    function process(data: Payload) {
+      return data.value.toUpperCase();
+    }
+  Or, if the shape is genuinely unknown until runtime:
+    function process(data: unknown) {
+      if (typeof data === "object" && data !== null && "value" in data
+          && typeof (data as any).value === "string") {
+        return (data as { value: string }).value.toUpperCase();
+      }
+      throw new Error("Invalid payload");
+    }
+
+--------------------------------------------------------------------
+SECTION 2: TYPE NARROWING & UNION TYPES
+--------------------------------------------------------------------
+
+SCENARIO 4:
+    function printId(id: string | number) {
+      console.log(id.toUpperCase()); // ERROR
+    }
+Q: Why does this fail, and how do you fix it?
+A: "toUpperCase()" only exists on "string", not "number", so
+TypeScript rejects calling it on the union without narrowing first.
+Fix:
+    function printId(id: string | number) {
+      if (typeof id === "string") {
+        console.log(id.toUpperCase());
+      } else {
+        console.log(id.toString());
+      }
+    }
+
+SCENARIO 5:
+    interface Bird { fly(): void; layEggs(): void }
+    interface Fish { swim(): void; layEggs(): void }
+
+    function move(pet: Bird | Fish) {
+      pet.fly(); // ERROR
+    }
+Q: Why does TypeScript flag this, and how would you correctly
+handle both types?
+A: "fly" only exists on "Bird" - calling it directly on the union
+isn't safe since "pet" could be a "Fish". Use a type guard, either
+"in" operator or a custom predicate:
+    function move(pet: Bird | Fish) {
+      if ("fly" in pet) {
+        pet.fly();
+      } else {
+        pet.swim();
+      }
+    }
+
+SCENARIO 6:
+You're modeling API responses that can succeed or fail:
+    type ApiResponse =
+      | { status: "success"; data: string }
+      | { status: "error"; message: string };
+
+    function handle(res: ApiResponse) {
+      console.log(res.data); // ERROR
+    }
+Q: What pattern should you use here, and why is this design
+better than optional fields on a single interface (e.g.
+{ status: string; data?: string; message?: string })?
+A: This is a discriminated union - narrow using the "status"
+field:
+    function handle(res: ApiResponse) {
+      if (res.status === "success") {
+        console.log(res.data);
+      } else {
+        console.log(res.message);
+      }
+    }
+It's better than one interface with optional fields because the
+compiler can guarantee "data" only exists when status is
+"success" and "message" only when "error" - eliminating a class of
+"undefined" bugs and self-documenting valid state combinations.
+
+--------------------------------------------------------------------
+SECTION 3: GENERICS
+--------------------------------------------------------------------
+
+SCENARIO 7:
+    function firstElement(arr: any[]) {
+      return arr[0];
+    }
+    const num = firstElement([1, 2, 3]);
+    num.toFixed(2); // no compile error, but is this safe?
+
+Q: What's wrong with this function's design, and how would
+generics improve it?
+A: Using "any[]" loses type information - "num" ends up typed as
+"any", so calling ".toFixed()" is not actually checked (it would
+compile even if the array held strings). Rewrite with a generic to
+preserve type information:
+    function firstElement<T>(arr: T[]): T {
+      return arr[0];
+    }
+    const num = firstElement([1, 2, 3]); // num: number
+    const str = firstElement(["a", "b"]); // str: string
+
+SCENARIO 8:
+    function getLength<T>(item: T): number {
+      return item.length; // ERROR
+    }
+Q: Why does this fail, and how do you fix it using generic
+constraints?
+A: Not every type "T" has a "length" property, so TypeScript can't
+guarantee ".length" exists. Constrain "T" with "extends":
+    interface HasLength { length: number }
+    function getLength<T extends HasLength>(item: T): number {
+      return item.length;
+    }
+  This still works for strings, arrays, or any custom object with a
+  "length" property, while remaining type-safe.
+
+SCENARIO 9:
+You need a function that fetches data from an API and returns it
+typed. A junior dev writes:
+    async function fetchData(url: string): Promise<any> {
+      const res = await fetch(url);
+      return res.json();
+    }
+    const users = await fetchData("/api/users"); // typed as any
+
+Q: How would you refactor this using generics to make the caller
+get properly typed data?
+A:
+    async function fetchData<T>(url: string): Promise<T> {
+      const res = await fetch(url);
+      return res.json() as T;
+    }
+    const users = await fetchData<User[]>("/api/users"); // User[]
+Note: this doesn't runtime-validate the shape (TypeScript can't
+check JSON structure at runtime) - mention that a schema validation
+library (e.g., Zod) would be needed for full safety.
+
+--------------------------------------------------------------------
+SECTION 4: INTERFACES VS TYPES / OOP DESIGN
+--------------------------------------------------------------------
+
+SCENARIO 10:
+Two files in the same codebase declare:
+    // file1.ts
+    interface Product { name: string; price: number }
+    // file2.ts
+    interface Product { inStock: boolean }
+
+Q: Does this cause a compile error? What actually happens, and is
+this behavior different if "type" was used instead of "interface"?
+A: No error - interfaces support declaration merging, so "Product"
+now has "name", "price", AND "inStock" combined. If "type" aliases
+had been used instead, this would be a compile error ("Duplicate
+identifier 'Product'") because type aliases cannot be merged. This
+is a key practical difference between interfaces and type aliases.
+
+SCENARIO 11:
+    abstract class PaymentMethod {
+      abstract pay(amount: number): void;
+      logTransaction(amount: number) {
+        console.log(`Charged ${amount}`);
+      }
+    }
+    class CreditCard extends PaymentMethod {
+      // no pay() implemented
+    }
+Q: What happens when you try to compile this, and why?
+A: Compile error - "CreditCard" is a non-abstract class that
+doesn't implement the abstract method "pay", which is required.
+Every concrete subclass of an abstract class must implement all
+abstract members. Fix by implementing "pay()":
+    class CreditCard extends PaymentMethod {
+      pay(amount: number) { console.log(`Paid ${amount} by card`); }
+    }
+
+SCENARIO 12:
+    class Animal {
+      private name: string;
+      constructor(name: string) { this.name = name; }
+    }
+    class Dog extends Animal {
+      bark() {
+        console.log(this.name); // ERROR
+      }
+    }
+Q: Why does this fail, and how do you fix it while still
+protecting the field from outside access?
+A: "private" members are only accessible within the SAME class,
+not subclasses. "Dog" cannot access "this.name" from "Animal".
+Change to "protected", which allows access in subclasses but still
+blocks external access:
+    class Animal {
+      protected name: string;
+      constructor(name: string) { this.name = name; }
+    }
+
+--------------------------------------------------------------------
+SECTION 5: STRUCTURAL TYPING & TYPE COMPATIBILITY
+--------------------------------------------------------------------
+
+SCENARIO 13:
+    interface Point2D { x: number; y: number }
+    function printPoint(p: Point2D) {
+      console.log(`${p.x}, ${p.y}`);
+    }
+    const point3D = { x: 1, y: 2, z: 3 };
+    printPoint(point3D); // works fine
+
+Q: Why does this compile without error even though "point3D" has
+an extra property "z" that isn't in "Point2D"?
+A: TypeScript uses structural typing - "point3D" is compatible with
+"Point2D" because it has AT LEAST the required properties ("x" and
+"y"). Extra properties on an existing variable passed by reference
+are allowed. (Note: this is different from passing an OBJECT
+LITERAL directly - see next scenario.)
+
+SCENARIO 14:
+    printPoint({ x: 1, y: 2, z: 3 }); // ERROR: object literal check
+
+Q: Why does this fail when Scenario 13 didn't, even though the
+shape is identical?
+A: This is "excess property checking" - TypeScript applies a
+stricter check specifically to object literals assigned/passed
+directly, to catch typos (like passing "nmae" instead of "name").
+Assigning through a variable first (as in Scenario 13) bypasses
+this stricter check since the variable's inferred type is checked
+structurally, not literally. Fix: use a variable first, use a type
+assertion, or add an index signature if extra props are intentional.
+
+--------------------------------------------------------------------
+SECTION 6: ASYNC / REAL-WORLD APP SCENARIOS
+--------------------------------------------------------------------
+
+SCENARIO 15:
+    interface User { id: number; name: string; }
+
+    async function getUser(id: number): Promise<User> {
+      const res = await fetch(`/api/users/${id}`);
+      const data = await res.json();
+      return data;
+    }
+Q: This compiles fine, but what's the hidden type-safety risk here?
+A: "res.json()" returns "Promise<any>", so "data" is typed "any",
+and returning it as "User" is not actually validated - it will
+compile even if the API returns a completely different shape (e.g.
+a 404 error object). TypeScript trusts your annotation but doesn't
+verify runtime data. Best practice: validate the response shape at
+runtime using a library like Zod, or at minimum check for expected
+fields before trusting the type.
+
+SCENARIO 16:
+    class EventEmitter<T extends Record<string, any[]>> {
+      private listeners: { [K in keyof T]?: Array<(...args: T[K]) => void> } = {};
+
+      on<K extends keyof T>(event: K, cb: (...args: T[K]) => void) {
+        (this.listeners[event] ??= []).push(cb);
+      }
+      emit<K extends keyof T>(event: K, ...args: T[K]) {
+        this.listeners[event]?.forEach(cb => cb(...args));
+      }
+    }
+    interface Events { login: [userId: number]; logout: [] }
+    const emitter = new EventEmitter<Events>();
+    emitter.on("login", (userId) => console.log(userId));
+    emitter.emit("login", 123);
+    emitter.emit("logout");
+
+Q: Explain what's happening here and why this design is
+type-safe. What would happen if you called
+"emitter.emit('login', 'abc')"?
+A: This uses generics + mapped types + "keyof" to create a
+strongly-typed event emitter, where each event name is tied to its
+own specific argument tuple via "T[K]". Calling
+"emitter.emit('login', 'abc')" would be a compile error, because
+"'login'" expects a "[number]" tuple per the "Events" interface,
+and "'abc'" is a string, not a number. This demonstrates how
+generics can enforce correctness across related APIs (event name
+and payload) that plain JavaScript can't check at all.
+
+SCENARIO 17:
+    function retry<T>(fn: () => Promise<T>, times: number): Promise<T> {
+      return fn().catch(err => {
+        if (times <= 1) throw err;
+        return retry(fn, times - 1);
+      });
+    }
+Q: What TypeScript concept makes this function reusable for any
+async operation, and why is that better than typing "fn" as
+"() => Promise<any>"?
+A: Generics - "T" is inferred from whatever "fn" returns, so
+callers get the correct return type back out (e.g.
+"retry(() => fetchUser(id), 3)" resolves to "User", not "any").
+Using "Promise<any>" would lose that type information entirely,
+forcing every caller to re-assert or lose safety downstream.
+
+--------------------------------------------------------------------
+SECTION 7: UTILITY TYPES IN PRACTICE
+--------------------------------------------------------------------
+
+SCENARIO 18:
+You have:
+    interface User {
+      id: number;
+      name: string;
+      email: string;
+      password: string;
+    }
+You need a type for updating a user where all fields are optional
+except "id" is required, and "password" should never be settable
+via this update function.
+Q: How would you construct this type using utility types instead
+of writing a new interface from scratch?
+A:
+    type UserUpdate = Partial<Omit<User, "id" | "password">> &
+      Pick<User, "id">;
+"Omit" removes "password" (and temporarily "id"), "Partial" makes
+the rest optional, and "Pick<User, 'id'>" re-adds "id" as required,
+combined via intersection.
+
+SCENARIO 19:
+    function createUser(data: { name: string; email: string }) {
+      // ...
+    }
+    type CreateUserParams = Parameters<typeof createUser>[0];
+Q: What does "CreateUserParams" evaluate to, and why is this
+pattern useful?
+A: It evaluates to "{ name: string; email: string }" - "Parameters"
+extracts a function's parameter types as a tuple, and "[0]" grabs
+the first one. This is useful to avoid duplicating a type
+definition when you only have a function signature to work from,
+keeping types DRY and automatically in sync if the function
+signature changes.
+
+SCENARIO 20:
+    const routes = {
+      home: "/",
+      about: "/about",
+      contact: "/contact",
+    };
+    type RouteKey = keyof typeof routes;
+    function navigate(key: RouteKey) { /* ... */ }
+    navigate("home");   // OK
+    navigate("pricing"); // ERROR
+
+Q: Explain how "keyof typeof" works here and why it's a common
+pattern for real projects.
+A: "typeof routes" gets the TYPE of the "routes" object (its
+inferred literal shape), and "keyof" extracts a union of its
+property names: "'home' | 'about' | 'contact'". This lets you
+derive a strict type directly from real runtime data/config instead
+of manually maintaining a duplicate union or enum, so adding a new
+route to the object automatically updates the allowed type.
+
+--------------------------------------------------------------------
+SECTION 8: TRICKY / "WHAT WILL THIS OUTPUT OR DO" QUESTIONS
+--------------------------------------------------------------------
+
+SCENARIO 21:
+    enum Status { Active, Inactive }
+    console.log(Status.Active);      // ?
+    console.log(Status[0]);          // ?
+Q: What gets logged, and what JavaScript is enum compiled into
+that makes this possible?
+A: "Status.Active" logs "0" (numeric enums start at 0 by default).
+"Status[0]" logs "'Active'" - numeric enums generate a "reverse
+mapping" object at runtime, e.g.:
+    var Status;
+    (function (Status) {
+      Status[Status["Active"] = 0] = "Active";
+      Status[Status["Inactive"] = 1] = "Inactive";
+    })(Status || (Status = {}));
+This reverse mapping does NOT exist for string enums, and does not
+exist at all for "const enum" (which is inlined and erased).
+
+SCENARIO 22:
+    interface Shape { area(): number }
+    class Circle implements Shape {
+      constructor(private radius: number) {}
+      area() { return Math.PI * this.radius ** 2; }
+    }
+    const shapes: Shape[] = [new Circle(5)];
+    shapes[0].radius; // ERROR
+
+Q: Why can't you access ".radius" here even though the object is
+literally a "Circle" instance at runtime?
+A: The variable "shapes[0]" is statically typed as "Shape", which
+doesn't declare a "radius" property (only "area()"). TypeScript
+checks against the DECLARED type, not the actual runtime object.
+To access "radius" you'd need to narrow/cast:
+    if (shapes[0] instanceof Circle) {
+      console.log((shapes[0] as Circle).radius); // still error - private
+    }
+(Bonus follow-up: "radius" is also "private", so even after
+casting to "Circle" it wouldn't be accessible outside the class -
+tests whether the candidate catches both issues.)
+
+SCENARIO 23:
+    function double(x: number) {
+      return x * 2;
+    }
+    let fn: (x: number, y: number) => number = double; // OK?
+
+Q: Does this compile? Explain the reasoning around function
+parameter compatibility.
+A: Yes, this compiles. TypeScript allows assigning a function with
+FEWER parameters to a variable/type expecting MORE parameters
+(functions can safely ignore extra arguments, similar to how
+Array.prototype.map's callback can ignore the index/array
+arguments). The reverse (assigning a function requiring more
+params to a type expecting fewer) is NOT allowed, since the caller
+wouldn't supply enough arguments.
+
+SCENARIO 24:
+    let arr: number[] = [1, 2, 3];
+    let readonlyArr: readonly number[] = arr; // OK
+    readonlyArr.push(4); // ERROR
+    arr.push(5);         // OK, still works via original reference
+
+Q: Explain what "readonly number[]" actually protects against here,
+given that "arr" is still mutable.
+A: "readonly" on the array type only prevents mutation THROUGH that
+specific variable/reference ("readonlyArr") - it blocks methods
+like push/pop/splice via "readonlyArr". It does NOT deep-freeze the
+underlying array or affect other references to the same array
+("arr" can still mutate it, and those changes will be visible
+through "readonlyArr" too, since they share the same underlying
+array in memory). This is a compile-time-only restriction with no
+runtime enforcement (unlike Object.freeze()).
+
+SCENARIO 25:
+    type Fruit = "apple" | "banana" | "cherry";
+    function getPrice(fruit: Fruit): number {
+      switch (fruit) {
+        case "apple": return 1;
+        case "banana": return 0.5;
+        // "cherry" case missing
+      }
+    }
+Q: How would you make TypeScript force you to handle "cherry" at
+compile time (exhaustiveness checking), rather than silently
+returning "undefined" at runtime?
+A: Add a default case that assigns the remaining value to a
+variable typed "never" - if a new case is unhandled, TypeScript
+will error because that case's type can't be assigned to "never":
+    function getPrice(fruit: Fruit): number {
+      switch (fruit) {
+        case "apple": return 1;
+        case "banana": return 0.5;
+        case "cherry": return 2;
+        default:
+          const _exhaustive: never = fruit;
+          throw new Error(`Unhandled fruit: ${_exhaustive}`);
+      }
+    }
+This pattern is widely used with discriminated unions to guarantee
+every case is covered as the union grows over time.
+
+--------------------------------------------------------------------
+SECTION 9: MIGRATION / SYSTEM DESIGN STYLE SCENARIOS
+--------------------------------------------------------------------
+
+SCENARIO 26:
+Your team is migrating a large legacy JavaScript codebase (500+
+files) to TypeScript. Turning on "strict: true" immediately
+produces 3,000+ errors.
+Q: How would you approach this migration practically?
+A:
+  - Start with "allowJs: true" and rename files ".js" to ".ts"
+    incrementally, rather than all at once
+  - Keep "strict: false" initially; enable one strict flag at a
+    time (e.g., "noImplicitAny" first) and fix errors module by
+    module
+  - Use "// @ts-expect-error" or "// @ts-ignore" sparingly as
+    temporary markers for known issues to revisit, not permanent
+    solutions
+  - Prioritize converting shared/core utility modules first, since
+    other files depend on their types
+  - Add CI checks to prevent NEW files from being added without
+    types, even while legacy files are still being migrated
+  - Track progress with metrics (e.g., % of files converted, error
+    count trending down)
+
+SCENARIO 27:
+You're designing a typed API client for a REST API with many
+endpoints, and you want autocomplete for both the endpoint path
+and the correct response type based on that path.
+Q: At a high level, how would you use TypeScript generics/mapped
+types to achieve this?
+A: Define a map of endpoint -> response shape, then a generic
+function that looks up the return type based on the key:
+    interface ApiRoutes {
+      "/users": User[];
+      "/users/:id": User;
+      "/posts": Post[];
+    }
+    async function apiGet<K extends keyof ApiRoutes>(
+      path: K
+    ): Promise<ApiRoutes[K]> {
+      const res = await fetch(path as string);
+      return res.json();
+    }
+    const users = await apiGet("/users"); // typed as User[]
+This uses "keyof" plus an indexed access type ("ApiRoutes[K]") so
+the compiler infers the correct return type purely from the string
+literal passed in, giving strong autocomplete and safety without
+manual casting at each call site.
+
+====================================================================
+                          END OF DOCUMENT
+  Interview tip: For scenario questions, always narrate your
+  reasoning out loud - WHY the compiler complains, WHAT rule is
+  being enforced, and the trade-offs between possible fixes. That
+  demonstrates understanding, not memorization.
+====================================================================

@@ -1,0 +1,497 @@
+====================================================================
+              TYPESCRIPT INTERVIEW QUESTIONS & ANSWERS
+              (Most Commonly Asked - Beginner to Advanced)
+====================================================================
+
+--------------------------------------------------------------------
+SECTION 1: BASICS
+--------------------------------------------------------------------
+
+Q1. What is TypeScript, and how is it different from JavaScript?
+A: TypeScript is a statically typed superset of JavaScript developed
+by Microsoft. It compiles ("transpiles") down to plain JavaScript.
+Key differences from JS:
+  - Adds static typing (types checked at compile time, not runtime)
+  - Supports interfaces, generics, enums, and advanced type features
+  - Catches errors during development instead of at runtime
+  - Requires a compilation step (tsc) before it can run in a browser
+    or Node.js
+  - Any valid JavaScript is also valid TypeScript (TS is a superset)
+
+Q2. What are the advantages of using TypeScript?
+A:
+  - Early error detection via static type checking
+  - Better IDE support: autocomplete, refactoring, navigation
+  - Improves code readability and maintainability, especially in
+    large codebases
+  - Enables modern JS features with backward compatibility via
+    transpilation
+  - Makes refactoring safer (compiler flags broken references)
+  - Great for team collaboration since types act as documentation
+
+Q3. What are the basic types in TypeScript?
+A: string, number, boolean, null, undefined, any, unknown, void,
+never, bigint, symbol, array (T[] or Array<T>), tuple, enum, and
+object.
+
+Q4. What is the difference between "any" and "unknown"?
+A:
+  - "any" disables type checking completely; you can assign it to
+    anything and call any method on it without compiler complaints.
+  - "unknown" is type-safe: you can assign anything to it, but you
+    MUST narrow (via typeof, instanceof, or a type guard) before
+    performing operations on it.
+  Example:
+    let a: any = 10;
+    a.toUpperCase(); // no compile error (but runtime crash)
+
+    let u: unknown = 10;
+    u.toUpperCase(); // compile error - must narrow first
+    if (typeof u === "string") {
+      u.toUpperCase(); // OK now
+    }
+
+Q5. What is the difference between "null" and "undefined" in
+TypeScript?
+A: "undefined" means a variable has been declared but not assigned
+a value. "null" is an intentional assignment representing "no
+value." With strictNullChecks enabled, TypeScript treats them as
+distinct types and won't let you assign one where the other isn't
+explicitly allowed.
+
+Q6. What is "void" and when is it used?
+A: "void" represents the absence of a return value, typically used
+as the return type of functions that don't return anything.
+  function log(msg: string): void {
+    console.log(msg);
+  }
+
+Q7. What is "never" and when do you use it?
+A: "never" represents values that never occur - used for functions
+that always throw an error or never finish executing (infinite
+loops), and for exhaustive type checks.
+  function throwError(msg: string): never {
+    throw new Error(msg);
+  }
+
+--------------------------------------------------------------------
+SECTION 2: INTERFACES, TYPES & OBJECT-ORIENTED FEATURES
+--------------------------------------------------------------------
+
+Q8. What is the difference between "interface" and "type" in
+TypeScript?
+A:
+  - Both can describe the shape of an object.
+  - "interface" can be re-opened and extended (declaration merging);
+    "type" cannot be redeclared.
+  - "type" can represent unions, intersections, tuples, and
+    primitives; "interface" is primarily for object shapes (though
+    it can extend other interfaces/types).
+  - "interface" supports "extends" for inheritance; "type" uses
+    intersection (&) to combine.
+  Example:
+    interface Animal { name: string; }
+    interface Animal { age: number; } // merges automatically
+
+    type Point = { x: number; y: number };
+    // type Point = { z: number }; // Error: duplicate identifier
+
+Q9. What are optional and readonly properties in an interface?
+A:
+  interface User {
+    id: number;
+    name?: string;       // optional - may be omitted
+    readonly email: string; // cannot be reassigned after creation
+  }
+
+Q10. What is a union type and an intersection type?
+A:
+  - Union (A | B): a value can be either type A or type B.
+      let id: string | number;
+  - Intersection (A & B): a value must satisfy both type A and B
+    simultaneously (combines properties of both).
+      type Employee = Person & { employeeId: number };
+
+Q11. What are Generics in TypeScript? Why are they useful?
+A: Generics allow writing reusable, type-safe components/functions
+that work with multiple types while preserving type information,
+instead of using "any."
+  function identity<T>(value: T): T {
+    return value;
+  }
+  identity<string>("hello");
+  identity<number>(42);
+
+They're useful for building reusable utilities like collections,
+API wrappers, and React components without losing type safety.
+
+Q12. What are Enums in TypeScript? What types of enums exist?
+A: Enums allow defining a set of named constants.
+  - Numeric enums (auto-incremented by default):
+      enum Direction { Up, Down, Left, Right }
+  - String enums:
+      enum Status { Active = "ACTIVE", Inactive = "INACTIVE" }
+  - Const enums (enum Direction { ... } declared with "const" -
+    inlined at compile time for better performance, no reverse
+    mapping object generated).
+
+Q13. What is the difference between an abstract class and an
+interface?
+A:
+  - An abstract class can have implementation (concrete methods) as
+    well as abstract methods that must be implemented by subclasses.
+    It supports constructors and access modifiers.
+  - An interface only defines a contract/shape with no
+    implementation, and a class can implement multiple interfaces
+    but extend only one class/abstract class.
+  Example:
+    abstract class Shape {
+      abstract area(): number;
+      describe(): string { return "A shape"; }
+    }
+
+Q14. What access modifiers does TypeScript support?
+A:
+  - public (default): accessible from anywhere
+  - private: accessible only within the declaring class
+  - protected: accessible within the class and its subclasses
+  - readonly: value can be set once (in declaration or constructor)
+    and not changed afterward
+
+Q15. What are Tuples in TypeScript?
+A: Tuples are arrays with a fixed number of elements where each
+element has a known, specific type.
+  let user: [string, number] = ["Alice", 30];
+
+--------------------------------------------------------------------
+SECTION 3: FUNCTIONS & TYPE MANIPULATION
+--------------------------------------------------------------------
+
+Q16. How do you type function parameters and return values?
+A:
+  function add(a: number, b: number): number {
+    return a + b;
+  }
+  Optional parameters use "?", default parameters use "=", and rest
+  parameters use "...":
+  function greet(name: string, greeting: string = "Hello"): string {
+    return `${greeting}, ${name}`;
+  }
+
+Q17. What are function overloads in TypeScript?
+A: Overloads let a function be called with different parameter
+lists/types by declaring multiple call signatures before the
+actual implementation.
+  function combine(a: string, b: string): string;
+  function combine(a: number, b: number): number;
+  function combine(a: any, b: any): any {
+    return a + b;
+  }
+
+Q18. What is Type Assertion (Type Casting)? How does it differ from
+Type Casting in other languages?
+A: Type assertion tells the compiler to treat a value as a specific
+type, without performing runtime conversion (unlike casting in
+languages like Java/C#, which can change the actual runtime value).
+  let value: unknown = "hello";
+  let strLength = (value as string).length;
+  // or angle-bracket syntax (not usable in .tsx files):
+  let strLength2 = (<string>value).length;
+
+Q19. What is Type Inference?
+A: TypeScript can automatically infer the type of a variable based
+on its assigned value, without an explicit annotation.
+  let count = 10; // inferred as number
+  Type inference also applies to function return types and context
+  (contextual typing) in callbacks.
+
+Q20. What is Type Narrowing and how do you achieve it?
+A: Narrowing is refining a broader type (like a union) to a more
+specific type within a conditional block, using:
+  - typeof checks (for primitives)
+  - instanceof checks (for classes)
+  - "in" operator (for checking property existence)
+  - Custom type guards (functions returning "value is Type")
+  - Discriminated unions (a common literal "kind" property)
+  Example:
+    function isString(val: unknown): val is string {
+      return typeof val === "string";
+    }
+
+Q21. What are Type Guards? Give an example of a custom one.
+A: Type guards are expressions/functions that perform runtime
+checks to guarantee a type within a certain scope.
+  interface Cat { meow(): void }
+  interface Dog { bark(): void }
+
+  function isCat(pet: Cat | Dog): pet is Cat {
+    return (pet as Cat).meow !== undefined;
+  }
+
+Q22. What are Mapped Types?
+A: Mapped types let you create new types by transforming properties
+of an existing type.
+  type Readonly<T> = { readonly [K in keyof T]: T[K] };
+  type Partial<T> = { [K in keyof T]?: T[K] };
+
+Q23. What are Utility Types in TypeScript? Name a few common ones.
+A: Built-in generic types that transform other types.
+  - Partial<T>   - makes all properties optional
+  - Required<T>  - makes all properties required
+  - Readonly<T>  - makes all properties readonly
+  - Pick<T, K>   - selects a subset of properties
+  - Omit<T, K>   - removes a subset of properties
+  - Record<K, T> - constructs an object type with keys K and
+                    values of type T
+  - Exclude<T,U> - excludes types from a union
+  - Extract<T,U> - extracts types from a union
+  - ReturnType<T> - extracts a function's return type
+  - Parameters<T> - extracts a function's parameter types as a tuple
+
+Q24. What is "keyof" in TypeScript?
+A: "keyof" produces a union of the property names (keys) of a type.
+  interface Person { name: string; age: number }
+  type PersonKeys = keyof Person; // "name" | "age"
+
+Q25. What are Conditional Types?
+A: Types that choose between two types based on a condition,
+similar to a ternary at the type level.
+  type IsString<T> = T extends string ? "yes" : "no";
+  type A = IsString<string>; // "yes"
+  type B = IsString<number>; // "no"
+
+Q26. What is the "infer" keyword used for?
+A: "infer" is used inside conditional types to extract and capture
+a type for reuse.
+  type ReturnTypeOf<T> = T extends (...args: any[]) => infer R
+    ? R
+    : never;
+
+--------------------------------------------------------------------
+SECTION 4: MODULES, CONFIGURATION & TOOLING
+--------------------------------------------------------------------
+
+Q27. What is the purpose of the tsconfig.json file?
+A: It configures the TypeScript compiler - specifying compiler
+options (target ECMAScript version, module system, strictness
+flags), which files to include/exclude, path aliases, output
+directory, source maps, etc. Example key options: "strict",
+"target", "module", "outDir", "rootDir", "esModuleInterop".
+
+Q28. What does the "strict" flag do in tsconfig.json?
+A: It's a shorthand that enables a group of strict type-checking
+options together, including:
+  - noImplicitAny
+  - strictNullChecks
+  - strictFunctionTypes
+  - strictBindCallApply
+  - strictPropertyInitialization
+  - noImplicitThis
+  - alwaysStrict
+It's recommended for catching the most bugs at compile time.
+
+Q29. What is "strictNullChecks" and why is it important?
+A: When enabled, "null" and "undefined" are NOT assignable to other
+types unless explicitly included in a union (e.g., string | null).
+This prevents a huge class of runtime "cannot read property of
+undefined" errors.
+
+Q30. What is Declaration Merging?
+A: TypeScript's ability to combine multiple declarations with the
+same name into a single definition. Commonly used with interfaces
+and namespaces.
+  interface Box { height: number; }
+  interface Box { width: number; }
+  // Box now has both height and width
+
+Q31. What are Ambient Declarations / .d.ts files?
+A: ".d.ts" files contain only type information (no implementation)
+and are used to describe the shape of existing JavaScript code or
+external libraries so TypeScript can type-check against them.
+Declared using the "declare" keyword, e.g.:
+  declare module "some-js-library" {
+    export function doSomething(x: number): string;
+  }
+
+Q32. What is the difference between "import type" and a regular
+"import" in TypeScript?
+A: "import type" imports only type information and is guaranteed to
+be erased at compile time (no runtime JS output), which helps avoid
+unnecessary runtime imports and can prevent circular dependency
+issues.
+  import type { User } from "./types";
+
+Q33. How does TypeScript handle modules (ES Modules vs
+CommonJS)?
+A: TypeScript supports both syntaxes and can compile between them
+based on the "module" setting in tsconfig.json (e.g., "commonjs",
+"esnext", "es2020"). "esModuleInterop" allows smoother interop
+between CommonJS default exports and ES module imports.
+
+--------------------------------------------------------------------
+SECTION 5: ADVANCED / PRACTICAL
+--------------------------------------------------------------------
+
+Q34. What is a Discriminated Union (Tagged Union)?
+A: A pattern combining a union of object types that share a common
+literal property (the "discriminant"), enabling precise type
+narrowing via switch/if statements.
+  interface Circle { kind: "circle"; radius: number }
+  interface Square { kind: "square"; side: number }
+  type Shape = Circle | Square;
+
+  function area(shape: Shape): number {
+    switch (shape.kind) {
+      case "circle": return Math.PI * shape.radius ** 2;
+      case "square": return shape.side ** 2;
+    }
+  }
+
+Q35. What is the difference between "interface extends" and a class
+"implements" an interface?
+A:
+  - "extends" between interfaces inherits members and requires
+    compatibility.
+  - A class using "implements" commits to fulfilling the interface's
+    contract but must provide its own implementation for all
+    members; it does not inherit behavior, only the shape.
+
+Q36. Explain structural typing ("duck typing") in TypeScript.
+A: TypeScript uses structural typing, meaning types are compared by
+their shape/structure rather than by name (nominal typing). If two
+different types have the same properties/methods, TypeScript treats
+them as compatible.
+  interface Point { x: number; y: number }
+  const point = { x: 1, y: 2, z: 3 };
+  const p: Point = point; // OK, has at least x and y
+
+Q37. What are Decorators in TypeScript?
+A: Decorators are special functions (prefixed with @) that can
+annotate and modify classes, methods, properties, or parameters at
+design time - commonly used in frameworks like Angular and NestJS
+for metadata, dependency injection, and behavior modification.
+Requires "experimentalDecorators" (or the newer stable ECMAScript
+decorators) enabled in tsconfig.json.
+  function Log(target: any, key: string) {
+    console.log(`${key} was called`);
+  }
+  class Example {
+    @Log
+    greet() { return "hi"; }
+  }
+
+Q38. What is the difference between "public", "private", and
+"#private" (native JS private fields)?
+A: TypeScript's "private" is a compile-time-only restriction -
+removed after compilation, so the property is still technically
+accessible at runtime. Native JS "#private" fields (ECMAScript
+private fields) enforce privacy at runtime as well, even after
+compiling to JavaScript.
+
+Q39. How do Generics with Constraints work?
+A: You can restrict a generic type parameter to only accept types
+that satisfy a certain shape, using "extends."
+  function getProperty<T, K extends keyof T>(obj: T, key: K) {
+    return obj[key];
+  }
+
+Q40. What is the difference between "as const" and a regular type
+annotation?
+A: "as const" tells TypeScript to infer the narrowest, most literal,
+readonly type possible instead of widening it to a general type.
+  let colors = ["red", "green"] as const;
+  // type: readonly ["red", "green"] instead of string[]
+
+Q41. How would you type a React functional component's props (a
+very common real-world question)?
+A:
+  interface ButtonProps {
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+  }
+  const Button: React.FC<ButtonProps> = ({ label, onClick, disabled }) => {
+    return <button onClick={onClick} disabled={disabled}>{label}</button>;
+  };
+
+Q42. What are common ways to improve type safety when working with
+third-party JavaScript libraries?
+A:
+  - Install community types from DefinitelyTyped: 
+    npm install --save-dev @types/library-name
+  - Write custom ".d.ts" ambient declaration files
+  - Use "unknown" instead of "any" and add runtime validation
+    (e.g., with Zod or io-ts) at the boundary of untyped data
+
+Q43. What is the difference between compile-time and runtime type
+checking, and why does this matter for TypeScript?
+A: TypeScript types exist only at compile time; they are erased
+during transpilation and have zero runtime presence or performance
+cost. This means TypeScript cannot catch errors from data whose
+shape is only known at runtime (e.g., API responses) - such data
+must be validated using runtime checks or validation libraries.
+
+Q44. What is the "satisfies" operator (TypeScript 4.9+)?
+A: "satisfies" validates that an expression matches a type without
+changing the inferred type of the expression (unlike a direct type
+annotation, which widens to the annotated type).
+  const config = {
+    role: "admin",
+    level: 5
+  } satisfies Record<string, string | number>;
+  // config.role is still inferred as "admin" (literal), not string
+
+Q45. How do you handle circular type references or recursive
+types?
+A: TypeScript supports recursive type aliases directly:
+  type Json =
+    | string
+    | number
+    | boolean
+    | null
+    | Json[]
+    | { [key: string]: Json };
+
+--------------------------------------------------------------------
+SECTION 6: QUICK-FIRE / RAPID ROUND
+--------------------------------------------------------------------
+
+Q46. Is TypeScript purely a compile-time tool, or does it affect
+runtime behavior?
+A: Purely compile-time. All type annotations are erased; only valid
+JavaScript is emitted (with the exception of enums and some
+decorator metadata, which do produce runtime code).
+
+Q47. Can TypeScript catch all bugs?
+A: No. It only catches type-related errors at compile time. Logic
+errors, most runtime exceptions, and issues with untyped/dynamic
+data (e.g., raw API responses without validation) can still occur.
+
+Q48. What's the difference between "==" behavior handling and
+TypeScript types?
+A: TypeScript doesn't change JavaScript's runtime equality behavior
+("==" vs "==="); it only adds static type checks. Best practice is
+still to use "===" for comparisons - TypeScript won't fix loose
+equality quirks for you.
+
+Q49. Why would you choose TypeScript over plain JavaScript for a
+large project?
+A: Improved maintainability, safer refactors, self-documenting
+code via types, fewer runtime bugs, and better tooling/autocomplete
+support - all of which matter more as codebase size and team size
+grow.
+
+Q50. What's a common pitfall when migrating a JS project to
+TypeScript?
+A: Turning on "strict" mode immediately can produce hundreds of
+errors in a large legacy codebase. A common approach is to start
+with "allowJs" and loose settings, incrementally enable strict
+flags, and convert files gradually (.js to .ts) rather than all at
+once.
+
+====================================================================
+                          END OF DOCUMENT
+   Tip: In interviews, don't just recite definitions - be ready to
+   write small code snippets live and explain WHY TypeScript's
+   type system helps prevent specific bugs you've seen in practice.
+====================================================================
